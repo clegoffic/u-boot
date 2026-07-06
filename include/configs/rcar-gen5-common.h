@@ -63,6 +63,19 @@
 		"rproc init && " /* Start remoteproc */			\
 		"rproc load 0 ${rsip_ipl_scmi_server_flash} 0x60000 && " /* Copy the SCMI server from HyperFlash into STCM */ \
 		"rproc start 0\0" /* Start the SCMI server */		\
+	"rsip_ipl_zephyr_ufs_blk=0xe00\0"				\
+	"rsip_ipl_zephyr_stage=0x86000000\0"				\
+	"rsip_ipl_zephyr_load=0xb0200000\0"				\
+	"rsip_ipl_zephyr_ep=0x10200000\0"				\
+	"rsip_ipl_boot_cr0=" /* Start Zephyr on Cortex-R52 core 0 */	\
+		"scsi scan && " /* Scan for UFS devices */		\
+		"scsi read ${rsip_ipl_zephyr_stage} ${rsip_ipl_zephyr_ufs_blk} 0x200 && " /* Load Zephyr from UFS */ \
+		"cp.b ${rsip_ipl_zephyr_stage} ${rsip_ipl_zephyr_load} 0x200000 && " /* Copy into RT-VRAM */ \
+		"rproc load 1 ${rsip_ipl_zephyr_ep} 0x200000 && " /* Set R52 entry point, size unused */ \
+		"setenv stdout nulldev && "				\
+		"setenv stderr nulldev && "				\
+		"setenv stdin nulldev && " /* Hand HSCIF1 over to Zephyr */ \
+		"rproc start 1\0" /* Start Cortex-R52 core 0 */		\
 	"rsip_ipl_boot_ca0=" /* Start TFA BL31, OPTEE-OS, U-Boot on Cortex-A720AE core 0 */ \
 		"scsi scan && " /* Scan for UFS devices */		\
 		"scsi read ${rsip_ipl_uboot_ep} 0x7200 0x100 && " /* Load U-Boot from UFS */ \

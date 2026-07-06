@@ -58,11 +58,13 @@
 		"mw 0x10 0x000003c5 ; " /* SPSR */			\
 		""							\
 		"base 0\0"						\
+	"rsip_ipl_scmi_server_flash=0x34540000\0"			\
+	"rsip_ipl_start_scmi_server=" /* Load and start the SCMI server firmware */ \
+		"rproc init && " /* Start remoteproc */			\
+		"rproc load 0 ${rsip_ipl_scmi_server_flash} 0x60000 && " /* Copy the SCMI server from HyperFlash into STCM */ \
+		"rproc start 0\0" /* Start the SCMI server */		\
 	"rsip_ipl_boot_ca0=" /* Start TFA BL31, OPTEE-OS, U-Boot on Cortex-A720AE core 0 */ \
 		"scsi scan && " /* Scan for UFS devices */		\
-		"rproc init && " /* Start remoteproc */			\
-		"rproc load 0 0x344c0000 0x60000 && " /* Load SCP from HF */ \
-		"rproc start 0 && " /* Start SCP */			\
 		"scsi read ${rsip_ipl_uboot_ep} 0x7200 0x100 && " /* Load U-Boot from UFS */ \
 		"scsi read ${rsip_ipl_optee_ep} 0x5200 0x200 && " /* Load OPTEE-OS from UFS */ \
 		"scsi read ${rsip_ipl_tfa_ep} 0x5000 0x40 && " /* Load TFA BL31 from UFS */ \

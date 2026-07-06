@@ -108,6 +108,10 @@
 	clocks = <&dummy_clk_rclk>;
 };
 
+&hscif0 {
+	status = "reserved";
+};
+
 &hscif1 {
 	pinctrl-0 = <&hscif1_pins>;
 	pinctrl-names = "default";

@@ -58,20 +58,27 @@
 		"mw 0x10 0x000003c5 ; " /* SPSR */			\
 		""							\
 		"base 0\0"						\
-	"rsip_ipl_scmi_server_flash=0x34540000\0"			\
+	"network_config=" \
+		"setenv ipaddr 192.168.1.10 && " \
+		"setenv serverip 192.168.1.1 && " \
+		"setenv netmask 255.255.255.0 && " \
+		"setenv -f ethaddr 00:11:22:33:44:55\0" \
+	"scmi_server_fw_file=rcar5-bl2.bin\0" \
+	"rsip_ipl_scmi_server_ep=0x8c180000\0" \
+	"zephyr_fw_file=zephyr.bin\0" \
 	"rsip_ipl_start_scmi_server=" /* Load and start the SCMI server firmware */ \
 		"rproc init && " /* Start remoteproc */			\
-		"rproc load 0 ${rsip_ipl_scmi_server_flash} 0x60000 && " /* Copy the SCMI server from HyperFlash into STCM */ \
+		"run network_config && " /* Set up bench network */	\
+		"tftp ${rsip_ipl_scmi_server_ep} ${scmi_server_fw_file} && " /* Fetch the SCMI server over TFTP */ \
+		"rproc load 0 ${rsip_ipl_scmi_server_ep} ${filesize} && " /* Load the SCMI server into STCM */ \
 		"rproc start 0\0" /* Start the SCMI server */		\
-	"rsip_ipl_zephyr_ufs_blk=0xe00\0"				\
 	"rsip_ipl_zephyr_stage=0x86000000\0"				\
 	"rsip_ipl_zephyr_load=0xb0200000\0"				\
 	"rsip_ipl_zephyr_ep=0x10200000\0"				\
 	"rsip_ipl_boot_cr0=" /* Start Zephyr on Cortex-R52 core 0 */	\
-		"scsi scan && " /* Scan for UFS devices */		\
-		"scsi read ${rsip_ipl_zephyr_stage} ${rsip_ipl_zephyr_ufs_blk} 0x200 && " /* Load Zephyr from UFS */ \
-		"cp.b ${rsip_ipl_zephyr_stage} ${rsip_ipl_zephyr_load} 0x200000 && " /* Copy into RT-VRAM */ \
-		"rproc load 1 ${rsip_ipl_zephyr_ep} 0x200000 && " /* Set R52 entry point, size unused */ \
+		"tftp ${rsip_ipl_zephyr_stage} ${zephyr_fw_file} && " /* Fetch Zephyr over TFTP */ \
+		"cp.b ${rsip_ipl_zephyr_stage} ${rsip_ipl_zephyr_load} ${filesize} && " /* Copy into RT-VRAM */ \
+		"rproc load 1 ${rsip_ipl_zephyr_ep} ${filesize} && " /* Set R52 entry point, size unused */ \
 		"setenv stdout nulldev && "				\
 		"setenv stderr nulldev && "				\
 		"setenv stdin nulldev && " /* Hand HSCIF1 over to Zephyr */ \

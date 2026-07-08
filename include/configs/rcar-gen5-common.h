@@ -66,6 +66,7 @@
 	"scmi_server_fw_file=rcar5-bl2.bin\0" \
 	"rsip_ipl_scmi_server_ep=0x8c180000\0" \
 	"zephyr_fw_file=zephyr.bin\0" \
+	"tfa_fw_file=bl31.bin\0" \
 	"rsip_ipl_start_scmi_server=" /* Load and start the SCMI server firmware */ \
 		"rproc init && " /* Start remoteproc */			\
 		"run network_config && " /* Set up bench network */	\
@@ -83,14 +84,11 @@
 		"setenv stderr nulldev && "				\
 		"setenv stdin nulldev && " /* Hand HSCIF1 over to Zephyr */ \
 		"rproc start 1\0" /* Start Cortex-R52 core 0 */		\
-	"rsip_ipl_boot_ca0=" /* Start TFA BL31, OPTEE-OS, U-Boot on Cortex-A720AE core 0 */ \
-		"scsi scan && " /* Scan for UFS devices */		\
-		"scsi read ${rsip_ipl_uboot_ep} 0x7200 0x100 && " /* Load U-Boot from UFS */ \
-		"scsi read ${rsip_ipl_optee_ep} 0x5200 0x200 && " /* Load OPTEE-OS from UFS */ \
-		"scsi read ${rsip_ipl_tfa_ep} 0x5000 0x40 && " /* Load TFA BL31 from UFS */ \
-		"run rsip_ipl_params_write && " /* Write entry point descriptors */ \
-		"rproc load 13 ${rsip_ipl_tfa_ep} 4 && " /* Set up Cortex-A720AE Core 0 */ \
-		"rproc start 13\0"	/* Start Cortex-A720AE Core 0 */
+	"rsip_ipl_boot_ca0=" /* Minimal bring-up: TFA BL31 on Cortex-A720AE core 0 */ \
+		"tftp ${rsip_ipl_tfa_ep} ${tfa_fw_file} && " /* Fetch TFA BL31 over TFTP */ \
+		"mw.l ${rsip_ipl_params_base} 0 0x600 && " /* Zero params + cold boot-kind (BL31 panics if nonzero) */ \
+		"rproc load 13 ${rsip_ipl_tfa_ep} 4 && " /* Set Cortex-A720AE core 0 entry point */ \
+		"rproc start 13\0"	/* Start Cortex-A720AE core 0 */
 
 #else
 /* Environment setting */

@@ -9,6 +9,22 @@
 #include "r8a78000-u-boot.dtsi"
 
 / {
+	/*
+	 * Only the low bank (0x60600000, ends at 0xC0000000) is reachable:
+	 * the SCP maps a single 3 GiB DRAM window (0x40000000) in the CMN
+	 * mesh, so any access to the high banks gets no route and raises an
+	 * async external abort (SError). Drop them until the SCP programs
+	 * the full DDR SAM.
+	 */
+	/delete-node/ memory@1080000000;
+	/delete-node/ memory@1200000000;
+	/delete-node/ memory@1400000000;
+	/delete-node/ memory@1600000000;
+	/delete-node/ memory@1800000000;
+	/delete-node/ memory@1a00000000;
+	/delete-node/ memory@1c00000000;
+	/delete-node/ memory@1e00000000;
+
 	aliases {
 		i2c0 = &i2c0;
 		i2c1 = &i2c1;

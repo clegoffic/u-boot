@@ -16,6 +16,7 @@
 #include <dm/ofnode.h>
 #include <linux/compat.h>
 #include <linux/io.h>
+#include <linux/iopoll.h>
 #include <linux/ioport.h>
 
 #include "smt.h"
@@ -102,6 +103,27 @@ int scmi_write_msg_to_smt(struct udevice *dev, struct scmi_smt *smt,
 	memcpy_toio(hdr->msg_payload, msg->in_msg, msg->in_msg_sz);
 
 	return 0;
+}
+
+/**
+ * Wait for the server to release the SMT shared buffer @smt, which tells the
+ * response is in place.
+ * Return 0 on success and with a negative errno in case of error.
+ */
+int scmi_wait_for_smt_channel(struct udevice *dev, struct scmi_smt *smt,
+			      ulong timeout_us)
+{
+	struct scmi_smt_header *hdr = (void *)smt->buf;
+	u32 status;
+	int ret;
+
+	ret = readx_poll_timeout(ioread32, &hdr->channel_status, status,
+				 status & SCMI_SHMEM_CHAN_STAT_CHANNEL_FREE,
+				 timeout_us);
+	if (ret)
+		dev_err(dev, "Channel still busy after %luus\n", timeout_us);
+
+	return ret;
 }
 
 /**

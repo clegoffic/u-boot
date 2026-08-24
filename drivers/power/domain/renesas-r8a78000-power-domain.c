@@ -170,6 +170,7 @@ struct rst_map_in {
 #define GEN5_SCMI_SDK_4_37		0x01120000
 #define GEN5_SCMI_SDK_4_39		0x01140000
 #define GEN5_SCMI_SDK_4_40		0x01150000
+#define GEN5_SCMI_SCP_FW_2_16		0x02100000
 
 static const struct rst_map_in gen5_rst_map_dt_sdk_4_28[] = {
 	{ SCP_RESET_DOMAIN_ID_UFS0, 202 },
@@ -228,7 +229,8 @@ static int gen5_reset_of_xlate(struct reset_ctl *reset_ctl,
 		   priv->basever == GEN5_SCMI_SDK_4_36 ||
 		   priv->basever == GEN5_SCMI_SDK_4_37 ||
 		   priv->basever == GEN5_SCMI_SDK_4_39 ||
-		   priv->basever == GEN5_SCMI_SDK_4_40) {
+		   priv->basever == GEN5_SCMI_SDK_4_40 ||
+		   priv->basever == GEN5_SCMI_SCP_FW_2_16) {
 		map = gen5_rst_map_dt_sdk_4_31;
 		map_size = ARRAY_SIZE(gen5_rst_map_dt_sdk_4_31);
 	} else {

@@ -63,6 +63,14 @@ static int scmi_mbox_process_msg(struct udevice *dev,
 		goto out;
 	}
 
+	/*
+	 * A mailbox driver with no receive operation returns at once, so the
+	 * shared buffer is the only place telling when the response landed.
+	 */
+	ret = scmi_wait_for_smt_channel(dev, &chan->smt, chan->timeout_us);
+	if (ret)
+		goto out;
+
 	ret = scmi_read_resp_from_smt(dev, &chan->smt, msg);
 
 out:

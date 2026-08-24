@@ -96,6 +96,15 @@ int scmi_write_msg_to_smt(struct udevice *dev, struct scmi_smt *smt,
 			  struct scmi_msg *msg);
 
 /*
+ * Wait for the server to release a SMT shared memory
+ * @dev: SCMI device
+ * @smt: Reference to shared memory using SMT header
+ * @timeout_us: Time to wait for, in microseconds
+ */
+int scmi_wait_for_smt_channel(struct udevice *dev, struct scmi_smt *smt,
+			      ulong timeout_us);
+
+/*
  * Read SCMI message from a SMT shared memory
  * @dev: SCMI device
  * @smt: Reference to shared memory using SMT header

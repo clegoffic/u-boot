@@ -88,7 +88,7 @@
 	mailbox: mfis_mbox@18842000 {
 		compatible = "renesas,mfis-mbox";
 		#mbox-cells = <1>;
-		reg = <0 0x18842004 0 0x8>;
+		reg = <0 0x18842000 0 0x8>;
 		interrupts = <GIC_SPI 4362 IRQ_TYPE_LEVEL_HIGH>;
 	};
 

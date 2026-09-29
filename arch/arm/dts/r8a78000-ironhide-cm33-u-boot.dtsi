@@ -34,7 +34,7 @@
 
 	memory@b8400000 {
 		device_type = "memory";
-		reg = <0x0 0xb8400000 0x0 0x00200000>;
+		reg = <0x0 0xb8400000 0x0 0x00100000>;
 	};
 
 	dummy_clk_rclk: dummy-clk-rclk {

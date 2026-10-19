@@ -18,7 +18,7 @@
 #endif
 
 /* Arm Generic Timer */
-#define CNTCR_BASE		0x1C000FFF /* Region 0 */
+#define CNTCR_BASE		0x1C000000 /* Region 0 */
 #define CNTFID0			(CNTCR_BASE + 0x020)
 #define CNTCR_EN		BIT(0)
 

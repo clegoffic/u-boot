@@ -1280,11 +1280,24 @@ static void gic720ae_init(void)
 		writel(1, GIC720AE_GICR_VIEWR(i));	/* View 1 */
 }
 
+/* SASYNCD1_RT_MAIN (66.67 MHz), counted up by 16 on each edge */
+#define GENERIC_COUNTER_FREQ	1066666667
+
+/**
+ * generic_counter_start() - Start the generic counter shared by all cores
+ */
+static void generic_counter_start(void)
+{
+	writel(GENERIC_COUNTER_FREQ, CNTFID0);
+	setbits_le32(CNTCR_BASE, CNTCR_EN);
+}
+
 /**
  * mach_cpu_init() - Initialize hardware and start other cores
  */
 int mach_cpu_init(void)
 {
+	generic_counter_start();
 	mfis_unprotect();
 	pfc_set_avs_pinmux();
 	mdlc_mpg_start();

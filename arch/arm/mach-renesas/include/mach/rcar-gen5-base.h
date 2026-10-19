@@ -18,7 +18,12 @@
 #endif
 
 /* Arm Generic Timer */
+#if defined(CONFIG_RCAR_64_RSIP)
+/* Cortex-M33 alias of Region 0 */
+#define CNTCR_BASE		0xBC000000
+#else
 #define CNTCR_BASE		0x1C000000 /* Region 0 */
+#endif
 #define CNTFID0			(CNTCR_BASE + 0x020)
 #define CNTCR_EN		BIT(0)
 

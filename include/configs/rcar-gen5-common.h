@@ -95,8 +95,20 @@
 
 #else
 /* Environment setting */
-#define CFG_EXTRA_ENV_SETTINGS		\
-	"bootm_size=0x10000000\0"
+#define CFG_EXTRA_ENV_SETTINGS						\
+	"bootm_size=0x10000000\0"					\
+	"ethaddr=00:11:22:33:44:56\0"					\
+	"fdtfile=" CONFIG_DEFAULT_FDT_FILE "\0"				\
+	"kernel_file=Image\0"						\
+	"ramdisk_file=initramfs.cpio.gz\0"				\
+	"kernel_addr_r=0x98000000\0"					\
+	"ramdisk_addr_r=0x9e400000\0"					\
+	"fdt_addr_r=0x9e600000\0"					\
+	"bootcmd_tftp=" /* Boot Linux from the TFTP server */		\
+		"tftp ${kernel_addr_r} ${kernel_file} && "		\
+		"tftp ${fdt_addr_r} ${fdtfile} && "			\
+		"tftp ${ramdisk_addr_r} ${ramdisk_file} && " /* Last, so filesize is the initramfs size */ \
+		"booti ${kernel_addr_r} ${ramdisk_addr_r}:${filesize} ${fdt_addr_r}\0"
 #endif
 
 #endif	/* __RCAR_GEN5_COMMON_H */

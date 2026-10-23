@@ -64,6 +64,7 @@
 		"base 0\0"						\
 	"scmi_server_fw_file=rcar5-bl2.bin\0"				\
 	"rsip_ipl_scmi_server_ep=0x8c180000\0"				\
+	"zephyr_fw_file=zephyr.bin\0"					\
 	"tfa_fw_file=bl31.bin\0"					\
 	"optee_fw_file=tee.bin\0"					\
 	"uboot_fw_file=u-boot-ap.bin\0"					\
@@ -72,6 +73,17 @@
 		"tftp ${rsip_ipl_scmi_server_ep} ${scmi_server_fw_file} && " /* Fetch the SCMI server over TFTP */ \
 		"rproc load 0 ${rsip_ipl_scmi_server_ep} ${filesize} && " /* Load the SCMI server into STCM */ \
 		"rproc start 0\0" /* Start the SCMI server */		\
+	"rsip_ipl_zephyr_stage=0x86000000\0"				\
+	"rsip_ipl_zephyr_load=0xb0200000\0"				\
+	"rsip_ipl_zephyr_ep=0x10200000\0"				\
+	"rsip_ipl_boot_cr0=" /* Start Zephyr on Cortex-R52 core 0 */	\
+		"tftp ${rsip_ipl_zephyr_stage} ${zephyr_fw_file} && " /* Fetch Zephyr over TFTP */ \
+		"cp.b ${rsip_ipl_zephyr_stage} ${rsip_ipl_zephyr_load} ${filesize} && " /* Copy into RT-VRAM */ \
+		"rproc load 1 ${rsip_ipl_zephyr_ep} ${filesize} && " /* Set R52 entry point, size unused */ \
+		"setenv stdout nulldev && "				\
+		"setenv stderr nulldev && "				\
+		"setenv stdin nulldev && " /* Hand HSCIF1 over to Zephyr */ \
+		"rproc start 1\0" /* Start Cortex-R52 core 0 */		\
 	"rsip_ipl_boot_ca0=" /* TFA BL31 + OPTEE-OS + U-Boot on Cortex-A720AE core 0 */ \
 		"tftp ${rsip_ipl_tfa_ep} ${tfa_fw_file} && " /* Fetch TFA BL31 over TFTP */ \
 		"tftp ${rsip_ipl_optee_ep} ${optee_fw_file} && " /* Fetch OPTEE-OS over TFTP */ \

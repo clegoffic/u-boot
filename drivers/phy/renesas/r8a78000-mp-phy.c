@@ -11,6 +11,7 @@
 #include <generic-phy.h>
 #include <linux/bitfield.h>
 #include <linux/bitops.h>
+#include <linux/iopoll.h>
 #include <reset.h>
 
 /* Common registers */
@@ -25,6 +26,7 @@
 #define MPPHY_RXCNT_OFFSET		0x038
 #define MPPHY_SRAMCNT_OFFSET		0x040
 #define MPPHY_REFCLK_OFFSET		0x014
+#define MPPHY_RXREQ1_OFFSET		0x024
 #define MPPHY_CNTXT1_OFFSET		0x004
 #define MPPHY_CNTXT2_OFFSET		0x008
 #define MPPHY_TXREQ_OFFSET		0x044
@@ -34,6 +36,7 @@
 #define MPPHY_PXRXCNT(ch)		(MPPHY_CHAN_BASE(ch) + MPPHY_RXCNT_OFFSET)
 #define MPPHY_PXSRAMCNT(ch)		(MPPHY_CHAN_BASE(ch) + MPPHY_SRAMCNT_OFFSET)
 #define MPPHY_PXREFCLK(ch)		(MPPHY_CHAN_BASE(ch) + MPPHY_REFCLK_OFFSET)
+#define MPPHY_PXRXREQ1(ch)		(MPPHY_CHAN_BASE(ch) + MPPHY_RXREQ1_OFFSET)
 #define MPPHY_PXCNTXT1(ch)		(MPPHY_CHAN_BASE(ch) + MPPHY_CNTXT1_OFFSET)
 #define MPPHY_PXCNTXT2(ch)		(MPPHY_CHAN_BASE(ch) + MPPHY_CNTXT2_OFFSET)
 #define MPPHY_PXTXREQ(ch)		(MPPHY_CHAN_BASE(ch) + MPPHY_TXREQ_OFFSET)
@@ -67,6 +70,11 @@
 #define SRAM_CONTROL_SET_BIT		\
 	(BOOTLOAD_BYPASS_MODE | SRAM_BYPASS_MODE | \
 	 SRAM_EXT_LD_DONE | SRAM_INIT_DONE)
+
+/* PXRXREQ1 register bit */
+#define MPPHY_PXRXREQ1_RX_ACK		BIT(1)
+
+#define MPPHY_READY_TIMEOUT_US		100000
 
 /* CMNCNT1/2 clock settings */
 #define MPPHY_CMNCNT2_CLK_CH(ch)	(0x30003 << ((ch) * 4))
@@ -133,10 +141,23 @@ static int mp_phy_init(struct phy *phy)
 static int mp_phy_late_init(struct phy *phy)
 {
 	struct mp_phy_priv *priv = dev_get_priv(phy->dev);
+	u32 val;
+	int ret;
 
 	writel(SRAM_CONTROL_SET_BIT, priv->base + MPPHY_PXSRAMCNT(phy->id));
 
-	return 0;
+	/*
+	 * The lane is usable once the PHY reports its SRAM initialised and
+	 * releases rx_ack, which takes a few milliseconds.
+	 */
+	ret = readl_poll_timeout(priv->base + MPPHY_PXSRAMCNT(phy->id), val,
+				 val & SRAM_INIT_DONE, MPPHY_READY_TIMEOUT_US);
+	if (ret)
+		return ret;
+
+	return readl_poll_timeout(priv->base + MPPHY_PXRXREQ1(phy->id), val,
+				  !(val & MPPHY_PXRXREQ1_RX_ACK),
+				  MPPHY_READY_TIMEOUT_US);
 }
 
 static int mp_phy_set_mode(struct phy *phy, enum phy_mode mode, int submode)

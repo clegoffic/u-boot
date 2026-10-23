@@ -33,6 +33,10 @@
 
 /* Environment setting */
 #define CFG_EXTRA_ENV_SETTINGS						\
+	"ethaddr=00:11:22:33:44:55\0"					\
+	"ipaddr=192.168.1.10\0"						\
+	"netmask=255.255.255.0\0"					\
+	"serverip=192.168.1.1\0"					\
 	"rsip_ipl_params_base=0x8c100000\0"				\
 	"rsip_ipl_params_optee=0x8c100088\0"				\
 	"rsip_ipl_params_uboot=0x8c100030\0"				\
@@ -58,17 +62,24 @@
 		"mw 0x10 0x000003c5 ; " /* SPSR */			\
 		""							\
 		"base 0\0"						\
-	"rsip_ipl_boot_ca0=" /* Start TFA BL31, OPTEE-OS, U-Boot on Cortex-A720AE core 0 */ \
-		"scsi scan && " /* Scan for UFS devices */		\
+	"scmi_server_fw_file=rcar5-bl2.bin\0"				\
+	"rsip_ipl_scmi_server_ep=0x8c180000\0"				\
+	"tfa_fw_file=bl31.bin\0"					\
+	"optee_fw_file=tee.bin\0"					\
+	"uboot_fw_file=u-boot-ap.bin\0"					\
+	"rsip_ipl_start_scmi_server=" /* Load and start the SCMI server firmware */ \
 		"rproc init && " /* Start remoteproc */			\
-		"rproc load 0 0x344c0000 0x60000 && " /* Load SCP from HF */ \
-		"rproc start 0 && " /* Start SCP */			\
-		"scsi read ${rsip_ipl_uboot_ep} 0x7200 0x100 && " /* Load U-Boot from UFS */ \
-		"scsi read ${rsip_ipl_optee_ep} 0x5200 0x200 && " /* Load OPTEE-OS from UFS */ \
-		"scsi read ${rsip_ipl_tfa_ep} 0x5000 0x40 && " /* Load TFA BL31 from UFS */ \
-		"run rsip_ipl_params_write && " /* Write entry point descriptors */ \
-		"rproc load 13 ${rsip_ipl_tfa_ep} 4 && " /* Set up Cortex-A720AE Core 0 */ \
-		"rproc start 13\0"	/* Start Cortex-A720AE Core 0 */
+		"tftp ${rsip_ipl_scmi_server_ep} ${scmi_server_fw_file} && " /* Fetch the SCMI server over TFTP */ \
+		"rproc load 0 ${rsip_ipl_scmi_server_ep} ${filesize} && " /* Load the SCMI server into STCM */ \
+		"rproc start 0\0" /* Start the SCMI server */		\
+	"rsip_ipl_boot_ca0=" /* TFA BL31 + OPTEE-OS + U-Boot on Cortex-A720AE core 0 */ \
+		"tftp ${rsip_ipl_tfa_ep} ${tfa_fw_file} && " /* Fetch TFA BL31 over TFTP */ \
+		"tftp ${rsip_ipl_optee_ep} ${optee_fw_file} && " /* Fetch OPTEE-OS over TFTP */ \
+		"tftp ${rsip_ipl_uboot_ep} ${uboot_fw_file} && " /* Fetch U-Boot over TFTP */ \
+		"mw.l ${rsip_ipl_params_base} 0 0x600 && " /* Zero params + cold boot-kind (stale data panics BL31) */ \
+		"run rsip_ipl_params_write && " /* Descriptors for the BL32/BL33 hand-off */ \
+		"rproc load 13 ${rsip_ipl_tfa_ep} 4 && " /* Set Cortex-A720AE core 0 entry point */ \
+		"rproc start 13\0"	/* Start Cortex-A720AE core 0 */
 
 #else
 /* Environment setting */

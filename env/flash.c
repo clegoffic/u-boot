@@ -116,7 +116,9 @@ static int env_flash_rewrite_sect(ulong addr, env_t *env_new)
 	char	*tail_data = NULL;
 	int	rc;
 
-	if (CONFIG_ENV_SECT_SIZE > CONFIG_ENV_SIZE) {
+	if (CONFIG_ENV_SECT_SIZE > CONFIG_ENV_SIZE &&
+	    memchr_inv((void *)(addr + CONFIG_ENV_SIZE), 0xff,
+		       CONFIG_ENV_SECT_SIZE - CONFIG_ENV_SIZE)) {
 		ulong tail = CONFIG_ENV_SECT_SIZE - CONFIG_ENV_SIZE;
 
 		debug("Data to save 0x%lx\n", tail);
@@ -280,15 +282,23 @@ static int env_flash_save(void)
 #endif /* CONFIG_ENV_ADDR_REDUND */
 
 #ifdef CMD_SAVEENV
+static int env_flash_erase_copy(ulong addr)
+{
+	if (!memchr_inv((void *)addr, 0xff, CONFIG_ENV_SIZE))
+		return 0;
+
+	return env_flash_rewrite_sect(addr, NULL);
+}
+
 static int env_flash_erase(void)
 {
 #ifdef CONFIG_ENV_ADDR_REDUND
-	int rc = env_flash_rewrite_sect((ulong)flash_addr_new, NULL);
+	int rc = env_flash_erase_copy((ulong)flash_addr_new);
 
 	if (rc)
 		return rc;
 #endif
-	return env_flash_rewrite_sect((ulong)flash_addr, NULL);
+	return env_flash_erase_copy((ulong)flash_addr);
 }
 #endif /* CMD_SAVEENV */
 

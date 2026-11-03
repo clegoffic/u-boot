@@ -279,6 +279,19 @@ static int env_flash_save(void)
 
 #endif /* CONFIG_ENV_ADDR_REDUND */
 
+#ifdef CMD_SAVEENV
+static int env_flash_erase(void)
+{
+#ifdef CONFIG_ENV_ADDR_REDUND
+	int rc = env_flash_rewrite_sect((ulong)flash_addr_new, NULL);
+
+	if (rc)
+		return rc;
+#endif
+	return env_flash_rewrite_sect((ulong)flash_addr, NULL);
+}
+#endif /* CMD_SAVEENV */
+
 #ifdef LOADENV
 static int env_flash_load(void)
 {
@@ -335,6 +348,7 @@ U_BOOT_ENV_LOCATION(flash) = {
 #endif
 #ifdef CMD_SAVEENV
 	.save		= env_save_ptr(env_flash_save),
+	.erase		= ENV_ERASE_PTR(env_flash_erase),
 #endif
 #ifdef INITENV
 	.init		= env_flash_init,
